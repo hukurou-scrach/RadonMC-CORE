@@ -1,0 +1,24 @@
+server-name: "RadonMC"
+economy:
+  currency-symbol: "$"
+  fallback-to-vault: true
+afk:
+  reward-per-minute: 100.0
+  idle-seconds: 300
+rtp:
+  world: "world"
+  min-radius: 100
+  max-radius: 5000
+  attempts: 30
+  cooldown-seconds: 300
+combat:
+  duration-seconds: 30
+homes:
+  default-limit: 3
+auction:
+  default-duration-seconds: 86400
+  fee-percent: 5.0
+bounty:
+  minimum: 100.0
+team:
+  max-members: 8

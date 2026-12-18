@@ -1,0 +1,62 @@
+name: RadonMC-CORE
+main: com.radonmc.core.RadonCorePlugin
+version: 1.2.0
+api-version: '1.21'
+authors:
+  - RadonMC
+softdepend:
+  - Vault
+  - WorldGuard
+commands:
+  afk:
+    description: Toggle AFK status
+  afkzone:
+    description: Configure AFK zones
+  amethyst:
+    description: View or manage amethyst balance
+  tools:
+    description: Open custom tools GUI
+  auction:
+    aliases: [auc, auctions]
+    description: Auction house
+  billford:
+    description: Send or accept bill requests
+  bounty:
+    aliases: [bounties]
+    description: Player bounty system
+  setthings:
+    description: Configure server locations
+  shop:
+    description: Open server shop
+  home:
+    description: Manage homes
+  keyall:
+    description: Give keys to online players
+  combat:
+    description: View combat information
+  order:
+    description: Create or view orders
+  rtp:
+    description: Randomly teleport
+  sell:
+    description: Sell items
+  warpgui:
+    aliases: [warps]
+    description: Open warp GUI
+  team:
+    description: Manage teams
+  tpa:
+    description: Request teleportation
+  tpaccept:
+    description: Accept a teleport request
+  tpadeny:
+    description: Deny a teleport request
+permissions:
+  radonmc.admin:
+    default: op
+  radonmc.afkzone:
+    default: op
+  radonmc.auction:
+    default: true
+  radonmc.bounty:
+    default: true
