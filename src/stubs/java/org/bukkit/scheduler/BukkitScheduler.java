@@ -1,4 +1,4 @@
 package org.bukkit.scheduler;
 public interface BukkitScheduler {
-    void runTaskTimer(Object plugin,Runnable runnable,long delay,long period);
+    BukkitTask runTaskTimer(org.bukkit.plugin.Plugin plugin,Runnable runnable,long delay,long period);
 }
