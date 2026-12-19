@@ -34,4 +34,4 @@ Paper 1.21.x向けのオリジナル統合プラグインです。Vault / Essent
 gradle clean build
 ```
 
-ビルド成果物は `build/libs/RadonMC-CORE-1.2.3.jar`です。
+ビルド成果物は `build/libs/RadonMC-CORE-1.2.4.jar`です。
