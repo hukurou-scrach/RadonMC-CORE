@@ -1,2 +1,4 @@
 package org.bukkit.plugin;
-public interface RegisteredServiceProvider<T> { T getProvider(); }
+public class RegisteredServiceProvider<T> {
+    public T getProvider(){return null;}
+}
