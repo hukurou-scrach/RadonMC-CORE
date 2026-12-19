@@ -1,5 +1,5 @@
 package org.bukkit.inventory;
 import java.util.HashMap;
 public interface Inventory {
-    void setItem(int slot,ItemStack item); HashMap<Integer,ItemStack> addItem(ItemStack... items);
+    int getSize(); void setItem(int slot,ItemStack item); HashMap<Integer,ItemStack> addItem(ItemStack... items);
 }

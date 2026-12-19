@@ -2,6 +2,8 @@
 
 Paper 1.21.x向けのオリジナル統合プラグインです。Vault / EssentialsX Economyを優先し、利用できない場合はSQLiteのフォールバック経済を使用します。
 
+`/radon`または`/menu`でメインGUIを開きます。ゲーム内メッセージは英語に統一しています。
+
 ## 機能
 
 - AFK / AFKゾーン / AFK報酬
@@ -32,4 +34,4 @@ Paper 1.21.x向けのオリジナル統合プラグインです。Vault / Essent
 gradle clean build
 ```
 
-ビルド成果物は `build/libs/RadonMC-CORE-1.2.2.jar`です。
+ビルド成果物は `build/libs/RadonMC-CORE-1.2.3.jar`です。

@@ -48,7 +48,7 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
         }
         setupVault();
         getServer().getPluginManager().registerEvents(this, this);
-        for (String command : Arrays.asList("afk","afkzone","amethyst","tools","auction","billford","bounty","setthings","shop","home","keyall","combat","order","rtp","sell","warpgui","team","tpa","tpaccept","tpadeny")) {
+        for (String command : Arrays.asList("radon","afk","afkzone","amethyst","tools","auction","billford","bounty","setthings","shop","home","keyall","combat","order","rtp","sell","warpgui","team","tpa","tpaccept","tpadeny")) {
             if (getCommand(command) != null) {
                 getCommand(command).setExecutor(this);
                 getCommand(command).setTabCompleter(this);
@@ -137,7 +137,31 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
     }
 
     private void msg(CommandSender sender, String text) {
-        sender.sendMessage(color(text));
+        sender.sendMessage(color("&8[&bRadon&fMC&8] &r" + text));
+    }
+
+    private void openMainMenu(Player player) {
+        openNamedGui(player, "&8RadonMC | Menu", 54);
+        Inventory inventory = player.getOpenInventory().getTopInventory();
+        inventory.setItem(10, namedItem(Material.EMERALD, "&aShop", "&7Browse server items"));
+        inventory.setItem(11, namedItem(Material.GOLD_INGOT, "&6Auction House", "&7Browse player listings"));
+        inventory.setItem(12, namedItem(Material.RED_BED, "&cHomes", "&7Manage and visit your homes"));
+        inventory.setItem(13, namedItem(Material.ENDER_PEARL, "&bWarps", "&7Travel to a server warp"));
+        inventory.setItem(14, namedItem(Material.DIAMOND_PICKAXE, "&3Tools", "&7Open the tools menu"));
+        inventory.setItem(19, namedItem(Material.AMETHYST_SHARD, "&dAmethyst", "&7View your balance"));
+        inventory.setItem(20, namedItem(Material.DIAMOND_SWORD, "&cBounties", "&7View active bounties"));
+        inventory.setItem(21, namedItem(Material.WRITABLE_BOOK, "&eOrders", "&7Browse player orders"));
+        inventory.setItem(22, namedItem(Material.SHIELD, "&9Teams", "&7View team options"));
+        inventory.setItem(23, namedItem(Material.PAPER, "&bPlayer Teleport", "&7Choose an online player"));
+        inventory.setItem(24, namedItem(Material.COMPASS, "&aRandom Teleport", "&7Choose a safe destination"));
+        inventory.setItem(30, namedItem(Material.CLOCK, "&eAFK Mode", "&7Toggle AFK status"));
+        inventory.setItem(31, namedItem(Material.HOPPER, "&6Sell Hand Item", "&7Sell the item in your hand"));
+        inventory.setItem(32, namedItem(Material.IRON_SWORD, "&cCombat Status", "&7View your combat timer"));
+        inventory.setItem(33, namedItem(Material.GOLD_INGOT, "&6Bills", "&7View bill payment instructions"));
+    }
+
+    private String plainTitle(String title) {
+        return ChatColor.stripColor(title);
     }
 
     @EventHandler
@@ -158,10 +182,11 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player player)) {
-            msg(sender, "&cPlayers only.");
+            msg(sender, "&cThis command is available in-game.");
             return true;
         }
         switch (command.getName().toLowerCase(Locale.ROOT)) {
+            case "radon", "menu" -> openMainMenu(player);
             case "afk" -> toggleAfk(player);
             case "afkzone" -> handleAfkZone(player, args);
             case "amethyst" -> handleAmethyst(player, args);
@@ -182,7 +207,7 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
             case "tpa" -> handleTpa(player, args);
             case "tpaccept" -> acceptTpa(player);
             case "tpadeny" -> denyTpa(player);
-            default -> msg(player, "&cUnknown RadonMC command.");
+            default -> msg(player, "&cUnknown command.");
         }
         return true;
     }
@@ -190,13 +215,13 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
     private void toggleAfk(Player player) {
         boolean next = !afk.getOrDefault(player.getUniqueId(), false);
         afk.put(player.getUniqueId(), next);
-        msg(player, next ? "&e&lAFKモードを開始しました。" : "&a&lAFKモードを終了しました。");
+        msg(player, next ? "&aAFK mode enabled." : "&eAFK mode disabled.");
         player.setInvulnerable(next);
     }
 
     private void handleAfkZone(Player player, String[] args) {
         if (!player.hasPermission("radonmc.afkzone")) {
-            msg(player, "&cPermission denied.");
+            msg(player, "&cYou don't have permission to change the AFK zone.");
             return;
         }
         if (args.length == 1 && args[0].equalsIgnoreCase("set")) {
@@ -205,7 +230,7 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
             getConfig().set("afkzone.y", player.getLocation().getBlockY());
             getConfig().set("afkzone.z", player.getLocation().getBlockZ());
             saveConfig();
-            msg(player, "&aAFKゾーンの中心を設定しました。");
+            msg(player, "&aAFK zone center saved.");
             return;
         }
         msg(player, "&7Usage: /afkzone set");
@@ -216,11 +241,11 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
             if (args.length == 3 && args[0].equalsIgnoreCase("give") && player.hasPermission("radonmc.admin")) {
                 Player target = Bukkit.getPlayerExact(args[1]);
                 if (target == null) {
-                    msg(player, "&cPlayer not found.");
+                    msg(player, "&cPlayer not found or offline.");
                     return;
                 }
                 database.addAmethyst(target.getUniqueId(), Integer.parseInt(args[2]));
-                msg(player, "&aAmethystを付与しました: &b" + args[2]);
+                msg(player, "&aAdded &d" + args[2] + " Amethyst &ato " + target.getName() + ".");
                 return;
             }
             if (args.length == 3 && args[0].equalsIgnoreCase("set") && player.hasPermission("radonmc.admin")) {
@@ -230,15 +255,15 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                     return;
                 }
                 database.setAmethyst(target.getUniqueId(), Integer.parseInt(args[2]));
-                msg(player, "&aAmethystを設定しました。");
+                msg(player, "&aUpdated " + target.getName() + "'s Amethyst balance.");
                 return;
             }
             int amount = database.getAmethyst(player.getUniqueId());
             openNamedGui(player, "&5Amethyst", 27);
             Inventory inventory = player.getOpenInventory().getTopInventory();
-            ItemStack gem = namedItem(Material.AMETHYST_SHARD, "&dAmethyst Balance", "&7残高: &b" + amount);
+            ItemStack gem = namedItem(Material.AMETHYST_SHARD, "&dAmethyst Balance", "&7Balance: &f" + amount);
             inventory.setItem(13, gem);
-            msg(player, "&dAmethyst残高: &b" + amount);
+            msg(player, "&dYour Amethyst balance: &f" + amount);
         } catch (Exception exception) {
             msg(player, "&cUsage: /amethyst [give|set <player> <amount>]");
         }
@@ -247,10 +272,10 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
     private void openTools(Player player) {
         openNamedGui(player, "&bTools", 27);
         Inventory inventory = player.getOpenInventory().getTopInventory();
-        inventory.setItem(10, namedItem(Material.DIAMOND_PICKAXE, "&bMining Tools", "&7採掘ツールメニュー"));
-        inventory.setItem(12, namedItem(Material.DIAMOND_AXE, "&bWoodcutting Tools", "&7伐採ツールメニュー"));
-        inventory.setItem(14, namedItem(Material.DIAMOND_SHOVEL, "&bDigging Tools", "&7採掘ツールメニュー"));
-        inventory.setItem(16, namedItem(Material.COMPASS, "&bTool Settings", "&7カスタマイズ設定"));
+        inventory.setItem(10, namedItem(Material.DIAMOND_PICKAXE, "&bMining Tools", "&7Mining tool options"));
+        inventory.setItem(12, namedItem(Material.DIAMOND_AXE, "&bWoodcutting Tools", "&7Woodcutting tool options"));
+        inventory.setItem(14, namedItem(Material.DIAMOND_SHOVEL, "&bDigging Tools", "&7Digging tool options"));
+        inventory.setItem(16, namedItem(Material.COMPASS, "&bTool Settings", "&7Customize your tools"));
     }
 
     private void handleAuction(Player player, String[] args) {
@@ -262,7 +287,7 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
             if (args[0].equalsIgnoreCase("start") && args.length == 2) {
                 ItemStack hand = player.getInventory().getItemInMainHand();
                 if (hand.getType().isAir()) {
-                    msg(player, "&cオークションに出すアイテムを持ってください。");
+                    msg(player, "&cHold the item you want to list.");
                     return;
                 }
                 double price = Double.parseDouble(args[1]);
@@ -277,7 +302,7 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                     ps.setLong(6, endsAt);
                     ps.executeUpdate();
                     player.getInventory().setItemInMainHand(null);
-                    msg(player, "&aオークションに出品しました: &e" + format(price));
+                    msg(player, "&aListing created for &e" + format(price) + "&a.");
                 }
                 return;
             }
@@ -287,8 +312,8 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                         "DELETE FROM auctions WHERE id=? AND owner=? AND claimed=0")) {
                     ps.setInt(1, id);
                     ps.setString(2, player.getUniqueId().toString());
-                    if (ps.executeUpdate() > 0) msg(player, "&a出品を取り消しました。");
-                    else msg(player, "&c取り消せません。");
+                    if (ps.executeUpdate() > 0) msg(player, "&aListing cancelled and returned.");
+                    else msg(player, "&cThat listing could not be cancelled.");
                 }
                 return;
             }
@@ -310,18 +335,26 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                     Material material = Material.matchMaterial(rs.getString("item"));
                     if (material == null) material = Material.PAPER;
                     ItemStack item = namedItem(material, "&e#" + rs.getInt("id") + " &f" + rs.getString("owner_name"),
-                            "&7価格: &a" + format(rs.getDouble("price")),
-                            "&7個数: " + rs.getInt("item_amount"),
-                            "&e左クリックで購入");
+                            "&7Price: &a" + format(rs.getDouble("price")),
+                            "&7Amount: &f" + rs.getInt("item_amount"),
+                            "&eClick to purchase");
                     inventory.setItem(slot++, item);
                 }
             }
         } catch (SQLException exception) {
-            msg(player, "&cオークションを読み込めませんでした。");
+            msg(player, "&cCouldn't load auction listings.");
         }
     }
 
     private void handleBillford(Player player, String[] args) {
+        if (args.length == 0) {
+            openNamedGui(player, "&8RadonMC | Bills", 27);
+            player.getOpenInventory().getTopInventory().setItem(13,
+                    namedItem(Material.GOLD_INGOT, "&6Bill Payments",
+                            "&7Send: /billford send <player> <amount>",
+                            "&7Pay: /billford accept"));
+            return;
+        }
         if (args.length == 3 && args[0].equalsIgnoreCase("send")) {
             Player target = Bukkit.getPlayerExact(args[1]);
             try {
@@ -335,8 +368,8 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                     return;
                 }
                 billRequests.put(target.getUniqueId(), new BillRequest(player.getUniqueId(), player.getName(), amount));
-                msg(target, "&6" + player.getName() + "から請求 &a" + format(amount) + " &7(/billford accept)");
-                msg(player, "&a請求を送信しました。");
+                msg(target, "&f" + player.getName() + " sent you a bill for &e" + format(amount) + "&f. Use &b/billford accept&f to pay.");
+                msg(player, "&aBill request sent.");
             } catch (NumberFormatException exception) {
                 msg(player, "&cInvalid amount.");
             }
@@ -345,19 +378,19 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
         if (args.length == 1 && args[0].equalsIgnoreCase("accept")) {
             BillRequest request = billRequests.remove(player.getUniqueId());
             if (request == null) {
-                msg(player, "&c請求がありません。");
+                msg(player, "&cYou don't have any pending bills.");
                 return;
             }
             if (!withdraw(player, request.amount)) {
-                msg(player, "&c残高が不足しています。");
+                msg(player, "&cInsufficient balance.");
                 return;
             }
             Player sender = Bukkit.getPlayer(request.sender);
             if (sender != null) {
                 deposit(sender, request.amount);
-                msg(sender, "&a請求を支払い済みにしました: " + player.getName());
+                msg(sender, "&a" + player.getName() + " paid your bill.");
             }
-            msg(player, "&a請求を支払いました: " + format(request.amount));
+            msg(player, "&aBill paid: &f" + format(request.amount));
             return;
         }
         msg(player, "&7Usage: /billford send <player> <amount> | /billford accept");
@@ -365,6 +398,10 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
 
     private void handleBounty(Player player, String[] args) {
         try {
+            if (args.length == 0) {
+                openBountyGui(player);
+                return;
+            }
             if (args.length == 2 && args[0].equalsIgnoreCase("place")) {
                 Player target = Bukkit.getPlayerExact(args[1]);
                 if (target == null) {
@@ -372,12 +409,12 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                     return;
                 }
                 if (target == player) {
-                    msg(player, "&c自分に懸賞は設置できません。");
+                    msg(player, "&cYou can't place a bounty on yourself.");
                     return;
                 }
                 openNamedGui(player, "&4Bounty: " + target.getName(), 27);
                 player.getOpenInventory().getTopInventory().setItem(13,
-                        namedItem(Material.DIAMOND_SWORD, "&c懸賞額を入力", "&7例: /bounty add " + target.getName() + " 100"));
+                        namedItem(Material.DIAMOND_SWORD, "&cPlace a bounty", "&7Use /bounty add " + target.getName() + " <amount>"));
                 return;
             }
             if (args.length == 3 && args[0].equalsIgnoreCase("add")) {
@@ -388,7 +425,7 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                     return;
                 }
                 if (amount < getConfig().getDouble("bounty.minimum", 100.0) || !withdraw(player, amount)) {
-                    msg(player, "&c最低額または残高を確認してください。");
+                    msg(player, "&cCheck the minimum bounty and your balance.");
                     return;
                 }
                 try (PreparedStatement ps = database.connection().prepareStatement(
@@ -398,15 +435,15 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                     ps.setDouble(3, amount);
                     ps.executeUpdate();
                 }
-                Bukkit.broadcastMessage(color("&4[懸賞] &c" + target.getName() + " &7に懸賞: &e" + format(amount)));
+                Bukkit.broadcastMessage(color("&8[&cBounty&8] &f" + target.getName() + " &7— &e" + format(amount)));
                 return;
             }
             if (args.length == 1 && args[0].equalsIgnoreCase("top")) {
                 try (PreparedStatement ps = database.connection().prepareStatement(
                         "SELECT target_name,amount FROM bounties ORDER BY amount DESC LIMIT 10");
                      ResultSet rs = ps.executeQuery()) {
-                    msg(player, "&4&l懸賞ランキング");
-                    while (rs.next()) msg(player, "&c" + rs.getString("target_name") + " &7- &e" + format(rs.getDouble("amount")));
+                    msg(player, "&c&lBounty Leaderboard");
+                    while (rs.next()) msg(player, "&f" + rs.getString("target_name") + " &8• &e" + format(rs.getDouble("amount")));
                 }
                 return;
             }
@@ -424,15 +461,15 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
         if (args.length == 2 && args[0].equalsIgnoreCase("setwarp")) {
             try {
                 database.setWarp(args[1].toLowerCase(Locale.ROOT), player.getLocation());
-                msg(player, "&aWarpを設定しました: " + args[1]);
+                msg(player, "&aWarp saved: &f" + args[1]);
             } catch (SQLException exception) {
-                msg(player, "&cWarpを保存できませんでした。");
+                msg(player, "&cCouldn't save that warp.");
             }
             return;
         }
         if (args.length == 1 && args[0].equalsIgnoreCase("setspawn")) {
             player.getWorld().setSpawnLocation(player.getLocation());
-            msg(player, "&aSpawnを設定しました。");
+            msg(player, "&aWorld spawn updated.");
             return;
         }
         msg(player, "&7Usage: /setthings setspawn | /setthings setwarp <name>");
@@ -454,7 +491,7 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                 Inventory inventory = player.getOpenInventory().getTopInventory();
                 int slot = 0;
                 for (String name : database.getHomes(player.getUniqueId())) {
-                    inventory.setItem(slot++, namedItem(Material.RED_BED, "&a" + name, "&7クリックでテレポート"));
+                    inventory.setItem(slot++, namedItem(Material.RED_BED, "&a" + name, "&7Click to teleport"));
                     if (slot >= 27) break;
                 }
                 return;
@@ -462,31 +499,31 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
             if (args.length == 2 && args[0].equalsIgnoreCase("set")) {
                 int limit = getConfig().getInt("homes.default-limit", 3);
                 if (database.getHomes(player.getUniqueId()).size() >= limit && !database.getHomes(player.getUniqueId()).contains(args[1])) {
-                    msg(player, "&cホーム上限に達しています。");
+                    msg(player, "&cYou've reached your home limit.");
                     return;
                 }
                 database.setHome(player.getUniqueId(), args[1].toLowerCase(Locale.ROOT), player.getLocation());
-                msg(player, "&aHomeを設定しました: " + args[1]);
+                msg(player, "&aHome saved: &f" + args[1]);
                 return;
             }
             if (args.length == 2 && args[0].equalsIgnoreCase("delete")) {
                 if (database.deleteHome(player.getUniqueId(), args[1].toLowerCase(Locale.ROOT)))
-                    msg(player, "&aHomeを削除しました: " + args[1]);
-                else msg(player, "&cHomeが見つかりません。");
+                    msg(player, "&aHome deleted: &f" + args[1]);
+                else msg(player, "&cHome not found.");
                 return;
             }
             if (args.length == 1) {
                 Location location = database.getHome(player.getUniqueId(), args[0].toLowerCase(Locale.ROOT));
                 if (location == null) {
-                    msg(player, "&cHomeが見つかりません。");
+                    msg(player, "&cHome not found.");
                     return;
                 }
                 player.teleport(location);
-                msg(player, "&aHomeへテレポートしました: " + args[0]);
+                msg(player, "&aTeleported to home: &f" + args[0]);
                 return;
             }
         } catch (SQLException exception) {
-            msg(player, "&cHomeデータを保存できませんでした。");
+            msg(player, "&cCouldn't save or load your homes.");
         }
     }
 
@@ -506,7 +543,7 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
             int recipients = 0;
             for (Player target : Bukkit.getOnlinePlayers()) {
                 target.getInventory().addItem(key.clone());
-                target.sendMessage(color("&6&lKEYALL! &e" + args[0] + "を受け取りました。"));
+                msg(target, "&6&lKEY DROP &7• &fYou received a &e" + args[0] + "&f key.");
                 recipients++;
             }
             try (PreparedStatement ps = database.connection().prepareStatement(
@@ -528,8 +565,8 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
         long duration = getConfig().getLong("combat.duration-seconds", 30) * 1000L;
         long remaining = lastHit == null ? 0 : duration - (System.currentTimeMillis() - lastHit);
         msg(player, remaining > 0
-                ? "&cCombat中: &e" + Math.max(1, remaining / 1000) + "秒"
-                : "&aCombat外です。");
+                ? "&cIn combat: &f" + Math.max(1, remaining / 1000) + "s remaining"
+                : "&aYou're out of combat.");
     }
 
     private void handleOrder(Player player, String[] args) {
@@ -548,7 +585,7 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                     ps.setString(7, "open");
                     ps.executeUpdate();
                 }
-                msg(player, "&a注文を作成しました。");
+                msg(player, "&aOrder created.");
                 return;
             }
             openNamedGui(player, "&eOrders", 54);
@@ -562,7 +599,7 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                             "&e#" + rs.getInt("id") + " " + rs.getString("type"),
                             "&7" + rs.getString("owner_name"),
                             "&f" + rs.getInt("amount") + "x " + rs.getString("item"),
-                            "&7価格: &a" + format(rs.getDouble("price"))));
+                            "&7Price: &a" + format(rs.getDouble("price"))));
                 }
             }
         } catch (Exception exception) {
@@ -571,11 +608,17 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
     }
 
     private void handleRtp(Player player) {
+        openNamedGui(player, "&8RadonMC | Random Teleport", 27);
+        player.getOpenInventory().getTopInventory().setItem(13,
+                namedItem(Material.ENDER_PEARL, "&aFind a Safe Location", "&7Click to begin random teleport"));
+    }
+
+    private void performRtp(Player player) {
         long cooldown = getConfig().getLong("rtp.cooldown-seconds", 300) * 1000L;
         Long last = rtpCooldown.get(player.getUniqueId());
         if (last != null && System.currentTimeMillis() - last < cooldown) {
             long seconds = (cooldown - (System.currentTimeMillis() - last)) / 1000;
-            msg(player, "&cRTPクールダウン: " + seconds + "秒");
+            msg(player, "&cRandom teleport is on cooldown for " + seconds + "s.");
             return;
         }
         World world = Bukkit.getWorld(getConfig().getString("rtp.world", "world"));
@@ -593,26 +636,26 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
             Location location = new Location(world, x + 0.5, y + 1, z + 0.5);
             player.teleport(location);
             rtpCooldown.put(player.getUniqueId(), System.currentTimeMillis());
-            msg(player, "&aランダムテレポートしました: &e" + x + ", " + y + ", " + z);
+            msg(player, "&aTeleported to a safe location.");
             return;
         }
-        msg(player, "&c安全な場所が見つかりませんでした。");
+        msg(player, "&cCouldn't find a safe location. Please try again.");
     }
 
     private void handleSell(Player player) {
         ItemStack hand = player.getInventory().getItemInMainHand();
         if (hand.getType().isAir()) {
-            msg(player, "&c売却するアイテムを持ってください。");
+            msg(player, "&cHold an item to sell.");
             return;
         }
         double price = calculateSellPrice(hand);
         if (price <= 0) {
-            msg(player, "&cこのアイテムは売却できません。");
+            msg(player, "&cThat item can't be sold.");
             return;
         }
         player.getInventory().setItemInMainHand(null);
         deposit(player, price);
-        msg(player, "&a売却しました: &e" + format(price));
+        msg(player, "&aSold your items for &e" + format(price) + "&a.");
     }
 
     private double calculateSellPrice(ItemStack item) {
@@ -632,16 +675,69 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
         try {
             int slot = 0;
             for (String warp : database.getWarps()) {
-                inventory.setItem(slot++, namedItem(Material.ENDER_PEARL, "&b" + warp, "&7クリックでテレポート"));
+                inventory.setItem(slot++, namedItem(Material.ENDER_PEARL, "&b" + warp, "&7Click to teleport"));
                 if (slot >= 54) break;
             }
         } catch (SQLException exception) {
-            msg(player, "&cWarpを読み込めませんでした。");
+            msg(player, "&cCouldn't load warps.");
+        }
+    }
+
+    private void openTpaGui(Player player) {
+        openNamedGui(player, "&8RadonMC | Teleport", 54);
+        Inventory inventory = player.getOpenInventory().getTopInventory();
+        int slot = 0;
+        for (Player target : Bukkit.getOnlinePlayers()) {
+            if (target.equals(player)) continue;
+            inventory.setItem(slot++, namedItem(Material.PLAYER_HEAD, "&b" + target.getName(),
+                    "&7Click to request a teleport"));
+            if (slot >= inventory.getSize()) break;
+        }
+        if (slot == 0) inventory.setItem(22, namedItem(Material.PAPER, "&7No other players online"));
+    }
+
+    private void openBountyGui(Player player) {
+        openNamedGui(player, "&8RadonMC | Bounties", 54);
+        Inventory inventory = player.getOpenInventory().getTopInventory();
+        try (PreparedStatement ps = database.connection().prepareStatement(
+                "SELECT target_name,amount FROM bounties ORDER BY amount DESC LIMIT 45");
+             ResultSet rs = ps.executeQuery()) {
+            int slot = 0;
+            while (rs.next()) {
+                inventory.setItem(slot++, namedItem(Material.DIAMOND_SWORD,
+                        "&c" + rs.getString("target_name"),
+                        "&7Bounty: &e" + format(rs.getDouble("amount"))));
+            }
+            if (slot == 0) inventory.setItem(22, namedItem(Material.PAPER, "&7No active bounties"));
+        } catch (SQLException exception) {
+            msg(player, "&cCouldn't load bounties.");
+        }
+    }
+
+    private void openTeamGui(Player player) {
+        openNamedGui(player, "&8RadonMC | Teams", 54);
+        Inventory inventory = player.getOpenInventory().getTopInventory();
+        try (PreparedStatement ps = database.connection().prepareStatement(
+                "SELECT name FROM teams ORDER BY name LIMIT 45");
+             ResultSet rs = ps.executeQuery()) {
+            int slot = 0;
+            while (rs.next()) {
+                inventory.setItem(slot++, namedItem(Material.SHIELD, "&9" + rs.getString("name"),
+                        "&7Click to join this team"));
+            }
+            if (slot == 0) inventory.setItem(22, namedItem(Material.PAPER, "&7No teams yet",
+                    "&7Create one with /team create <name>"));
+        } catch (SQLException exception) {
+            msg(player, "&cCouldn't load teams.");
         }
     }
 
     private void handleTeam(Player player, String[] args) {
         try {
+            if (args.length == 0) {
+                openTeamGui(player);
+                return;
+            }
             if (args.length == 2 && args[0].equalsIgnoreCase("create")) {
                 try (PreparedStatement ps = database.connection().prepareStatement(
                         "INSERT INTO teams(name,owner) VALUES(?,?)")) {
@@ -656,7 +752,7 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                     ps.setString(3, "owner");
                     ps.executeUpdate();
                 }
-                msg(player, "&aチームを作成しました: " + args[1]);
+                msg(player, "&aTeam created: &f" + args[1]);
                 return;
             }
             if (args.length == 3 && args[0].equalsIgnoreCase("invite")) {
@@ -666,12 +762,12 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                     return;
                 }
                 if (!isTeamOwner(player, args[1])) {
-                    msg(player, "&cチームオーナーのみ招待できます。");
+                    msg(player, "&cOnly the team owner can invite players.");
                     return;
                 }
                 teleportRequests.put(target.getUniqueId(), player.getUniqueId());
-                msg(target, "&a" + player.getName() + " がチームに招待しました: " + args[1]);
-                msg(player, "&a招待を送信しました。");
+                msg(target, "&a" + player.getName() + " invited you to team &f" + args[1] + "&a.");
+                msg(player, "&aTeam invitation sent.");
                 return;
             }
             if (args.length == 2 && args[0].equalsIgnoreCase("join")) {
@@ -682,12 +778,12 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                     ps.setString(3, "member");
                     ps.executeUpdate();
                 }
-                msg(player, "&aチームに参加しました: " + args[1]);
+                msg(player, "&aJoined team: &f" + args[1]);
                 return;
             }
             msg(player, "&7Usage: /team create <name> | /team invite <team> <player> | /team join <team>");
         } catch (SQLException exception) {
-            msg(player, "&cチームを処理できませんでした。");
+            msg(player, "&cCouldn't process that team action.");
         }
     }
 
@@ -701,6 +797,10 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
     }
 
     private void handleTpa(Player player, String[] args) {
+        if (args.length == 0) {
+            openTpaGui(player);
+            return;
+        }
         if (args.length != 1) {
             msg(player, "&7Usage: /tpa <player>");
             return;
@@ -711,40 +811,40 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
             return;
         }
         if (target == player) {
-            msg(player, "&c自分自身には送信できません。");
+            msg(player, "&cYou can't send a request to yourself.");
             return;
         }
         teleportRequests.put(target.getUniqueId(), player.getUniqueId());
-        msg(player, "&aテレポートリクエストを送信しました: " + target.getName());
-        msg(target, "&a" + player.getName() + " がテレポートをリクエストしました。");
-        msg(target, "&7/tpaccept または /tpadeny");
+        msg(player, "&aTeleport request sent to &f" + target.getName() + "&a.");
+        msg(target, "&f" + player.getName() + " sent you a teleport request.");
+        msg(target, "&7Use /tpaccept or /tpadeny.");
     }
 
     private void acceptTpa(Player player) {
         UUID requesterId = teleportRequests.remove(player.getUniqueId());
         if (requesterId == null) {
-            msg(player, "&cリクエストがありません。");
+            msg(player, "&cYou don't have a pending request.");
             return;
         }
         Player requester = Bukkit.getPlayer(requesterId);
         if (requester == null) {
-            msg(player, "&cプレイヤーがオフラインです。");
+            msg(player, "&cThat player is no longer online.");
             return;
         }
         requester.teleport(player.getLocation());
-        msg(requester, "&aテレポートリクエストが承認されました。");
-        msg(player, "&aテレポートリクエストを承認しました。");
+        msg(requester, "&aYour teleport request was accepted.");
+        msg(player, "&aTeleport request accepted.");
     }
 
     private void denyTpa(Player player) {
         UUID requesterId = teleportRequests.remove(player.getUniqueId());
         if (requesterId == null) {
-            msg(player, "&cリクエストがありません。");
+            msg(player, "&cYou don't have a pending request.");
             return;
         }
         Player requester = Bukkit.getPlayer(requesterId);
-        if (requester != null) msg(requester, "&cテレポートリクエストは拒否されました。");
-        msg(player, "&cテレポートリクエストを拒否しました。");
+        if (requester != null) msg(requester, "&cYour teleport request was declined.");
+        msg(player, "&cTeleport request declined.");
     }
 
     private void openNamedGui(Player player, String title, int size) {
@@ -766,61 +866,110 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
-        String title = event.getView().getTitle();
-        if (!title.startsWith(ChatColor.DARK_GRAY.toString()) && title.equals(" ") ) return;
-        if (title.contains("Radon Shop")) {
-            event.setCancelled(true);
-            int slot = event.getRawSlot();
+        String title = plainTitle(event.getView().getTitle());
+        if (!title.startsWith("RadonMC | ") && !title.contains("Radon Shop")
+                && !title.equals("Warps") && !title.equals("Homes") && !title.equals("Auctions")
+                && !title.equals("Tools") && !title.equals("Amethyst") && !title.contains("Bounty")
+                && !title.equals("Orders")) return;
+        event.setCancelled(true);
+        int slot = event.getRawSlot();
+        if (slot < 0 || slot >= event.getView().getTopInventory().getSize()) return;
+
+        if (title.equals("RadonMC | Menu")) {
+            switch (slot) {
+                case 10 -> openShop(player);
+                case 11 -> openAuction(player);
+                case 12 -> handleHome(player, new String[0]);
+                case 13 -> openWarps(player);
+                case 14 -> openTools(player);
+                case 19 -> handleAmethyst(player, new String[0]);
+                case 20 -> openBountyGui(player);
+                case 21 -> handleOrder(player, new String[0]);
+                case 22 -> openTeamGui(player);
+                case 23 -> openTpaGui(player);
+                case 24 -> handleRtp(player);
+                case 30 -> toggleAfk(player);
+                case 31 -> handleSell(player);
+                case 32 -> handleCombat(player);
+                case 33 -> handleBillford(player, new String[0]);
+            }
+        } else if (title.contains("Radon Shop")) {
             if (slot == 10) buyShop(player, Material.STONE, 64, 64.0);
             if (slot == 12) buyShop(player, Material.DIAMOND, 1, 2500.0);
             if (slot == 14) buyShop(player, Material.EMERALD, 1, 300.0);
             if (slot == 16) buyShop(player, Material.NETHERITE_INGOT, 1, 15000.0);
-        } else if (title.contains("Warps")) {
-            event.setCancelled(true);
+        } else if (title.startsWith("RadonMC | Random Teleport")) {
+            if (slot == 13) {
+                player.closeInventory();
+                performRtp(player);
+            }
+        } else if (title.startsWith("RadonMC | Teleport")) {
             ItemStack item = event.getCurrentItem();
             if (item == null || item.getItemMeta() == null) return;
-            String warpName = ChatColor.stripColor(item.getItemMeta().getDisplayName());
+            String targetName = plainTitle(item.getItemMeta().getDisplayName());
+            if (Bukkit.getPlayerExact(targetName) != null) {
+                player.closeInventory();
+                handleTpa(player, new String[]{targetName});
+            }
+        } else if (title.equals("Warps")) {
+            ItemStack item = event.getCurrentItem();
+            if (item == null || item.getItemMeta() == null) return;
+            String warpName = plainTitle(item.getItemMeta().getDisplayName());
             try {
                 Location location = database.getWarp(warpName);
-                if (location != null) player.teleport(location);
+                if (location != null) {
+                    player.closeInventory();
+                    player.teleport(location);
+                    msg(player, "&aWarped to &f" + warpName + "&a.");
+                }
             } catch (SQLException exception) {
-                msg(player, "&cWarpテレポートに失敗しました。");
+                msg(player, "&cCouldn't teleport to that warp.");
             }
-        } else if (title.contains("Homes")) {
-            event.setCancelled(true);
+        } else if (title.equals("Homes")) {
             ItemStack item = event.getCurrentItem();
             if (item == null || item.getItemMeta() == null) return;
-            String homeName = ChatColor.stripColor(item.getItemMeta().getDisplayName()).toLowerCase(Locale.ROOT);
+            String homeName = plainTitle(item.getItemMeta().getDisplayName()).toLowerCase(Locale.ROOT);
             try {
                 Location location = database.getHome(player.getUniqueId(), homeName);
-                if (location != null) player.teleport(location);
-                player.closeInventory();
+                if (location != null) {
+                    player.closeInventory();
+                    player.teleport(location);
+                    msg(player, "&aTeleported to home &f" + homeName + "&a.");
+                }
             } catch (SQLException exception) {
-                msg(player, "&cHomeテレポートに失敗しました。");
+                msg(player, "&cCouldn't teleport to that home.");
             }
-        } else if (title.contains("Auctions")) {
-            event.setCancelled(true);
+        } else if (title.equals("Auctions")) {
             ItemStack item = event.getCurrentItem();
             if (item == null || item.getItemMeta() == null) return;
-            String display = ChatColor.stripColor(item.getItemMeta().getDisplayName());
+            String display = plainTitle(item.getItemMeta().getDisplayName());
             try {
                 int id = Integer.parseInt(display.substring(1, display.indexOf(' ')));
                 buyAuction(player, id);
             } catch (Exception ignored) {}
-        } else if (title.contains("Tools") || title.contains("Amethyst") || title.contains("Bounty")) {
-            event.setCancelled(true);
+        } else if (title.startsWith("RadonMC | Teams")) {
+            ItemStack item = event.getCurrentItem();
+            if (item == null || item.getItemMeta() == null) return;
+            String teamName = plainTitle(item.getItemMeta().getDisplayName());
+            if (teamName.startsWith("No teams")) return;
+            try {
+                player.closeInventory();
+                handleTeam(player, new String[]{"join", teamName});
+            } catch (Exception ignored) {
+                msg(player, "&cCouldn't join that team.");
+            }
         }
     }
 
     private void buyShop(Player player, Material material, int amount, double price) {
         if (!withdraw(player, price)) {
-            msg(player, "&c残高が不足しています。");
+            msg(player, "&cInsufficient balance.");
             return;
         }
         HashMap<Integer, ItemStack> overflow = player.getInventory().addItem(new ItemStack(material, amount));
         if (!overflow.isEmpty()) {
             deposit(player, price);
-            msg(player, "&cインベントリに空きがありません。");
+            msg(player, "&cYour inventory is full.");
         }
     }
 
@@ -831,17 +980,17 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
             ps.setLong(2, System.currentTimeMillis());
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    msg(player, "&cオークションは終了しています。");
+                    msg(player, "&cThat auction has ended or is no longer available.");
                     return;
                 }
                 String ownerId = rs.getString("owner");
                 if (ownerId.equals(player.getUniqueId().toString())) {
-                    msg(player, "&c自分の出品は購入できません。");
+                    msg(player, "&cYou can't buy your own listing.");
                     return;
                 }
                 double price = rs.getDouble("price");
                 if (!withdraw(player, price)) {
-                    msg(player, "&c残高が不足しています。");
+                    msg(player, "&cInsufficient balance.");
                     return;
                 }
                 Material material = Material.matchMaterial(rs.getString("item"));
@@ -850,7 +999,7 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                         new ItemStack(material, rs.getInt("item_amount")));
                 if (!overflow.isEmpty()) {
                     deposit(player, price);
-                    msg(player, "&cインベントリに空きがありません。");
+                    msg(player, "&cYour inventory is full.");
                     return;
                 }
                 try (PreparedStatement claim = database.connection().prepareStatement(
@@ -863,10 +1012,10 @@ public final class RadonCorePlugin extends JavaPlugin implements Listener, TabEx
                     double fee = getConfig().getDouble("auction.fee-percent", 5.0);
                     deposit(owner, price * (1.0 - fee / 100.0));
                 }
-                msg(player, "&aオークション商品を購入しました: &e" + format(price));
+                msg(player, "&aPurchased the listing for &e" + format(price) + "&a.");
             }
         } catch (Exception exception) {
-            msg(player, "&c購入処理に失敗しました。");
+            msg(player, "&cPurchase failed. Please try again.");
         }
     }
 
